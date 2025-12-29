@@ -1,0 +1,671 @@
+---
+title: "Final R project"
+format: pdf
+editor: visual
+---
+
+The dataset used in this project is the 2024 World Happiness Report published by the United Nations Sustainable Development Solutions Network. It consists of data gathered by the Gallup World Poll through surveys from over 160 countries in more than 140 languages. The major objective of this surveys is to analyze data collected from thousands of individuals and the different elements responsible for people's wellbeing.
+
+The dataset consists of the following columns:-
+
+-   Happiness score (variable ladder): Consider a ladder, which have steps numbered from 0 representing the bottom of the ladder representing the worst possible life for a person and 10 at the top representing the best possible life for a person.
+
+-   The statistics of GDP per capita (variable name gdp)
+
+-   Healthy Life Expectancy at birth: This is based on the data extracted from the World Health Organization’s (WHO) Global Health Observatory data repository
+
+-   Social support representing having someone during the times of trouble. This data is taken as the national average of the binary responses (either 0 or 1) in response to the question “If you were in trouble, do you have people you can count on to help you whenever you need them, or not?”
+
+-   Freedom to make life choices: The data in this column is the taken as national average of responses to the question “Are you satisfied or dissatisfied with your freedom to choose what you do with your life?”
+
+-   Generosity is the residual of regressing national average of response to the GWP question “Have you donated money to a charity in the past month?” on GDP per capita.
+
+-   Corruption Perception: The measure is the national average of the survey responses to two questions in the GWP: “Is corruption widespread throughout the government or not” and “Is corruption widespread within businesses or not?” The overall perception is just the average of the two 0-or-1 responses.
+
+-   Positive affect is defined as the average of three positive affect measures in GWP: laugh, enjoyment and doing interesting things in the Gallup World Poll. These are the responses to the following three questions, respectively: “Did you smile or laugh a lot yesterday?”, and “Did you experience the following feelings during A LOT OF THE DAY yesterday? How about Enjoyment?”, “Did you learn or do something interesting yesterday?”
+
+-   Negative affect is defined as the average of three negative affect measures in GWP. They are worry, sadness and anger, respectively the responses to “Did you experience the following feelings during A LOT OF THE DAY yesterday? How about Worry?”, “Did you experience the following feelings during A LOT OF THE DAY yesterday? How about Sadness?”, and “Did you experience the following feelings during A LOT OF THE DAY yesterday? How about Anger?”
+
+# PART 1: Analysis
+
+#### Load the necessary libraries
+
+```{r}
+# Load necessary libraries
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(tidyr)
+```
+
+#### Loading the dataset
+
+First of all lets load the dataset
+
+```{r}
+
+data_path <- "C:\\Users\\aditi\\Downloads\\R project\\WorldHappinessReport.csv"
+df <- read.csv(data_path)
+head(df)
+```
+
+We have used the head function to take a look at the first few rows of the dataset
+
+#### Number of Observations
+
+Now, check the number of observation in our dataset
+
+```{r}
+# Check the number of observations
+num_observations <- dim(df)
+num_observations
+```
+
+As we can see the dataset has 2363 rows and 11 columns
+
+#### Column Headings
+
+```{r}
+# Obtain column headings
+column_headings <- colnames(df)
+column_headings
+```
+
+We have used the `colnames()` function to extract the column names (headings) of the data frame
+
+#### Renaming Columns
+
+Here, we are renaming the columns using the rename() function.
+
+```{r}
+df <- df %>%
+  rename(
+    Country = `Country.name`,
+    Year = year,
+    Happiness_Score = `Life.Ladder`,
+    GDP = `Log.GDP.per.capita`,
+    Social_Support = `Social.support`,
+    Life_Expectancy = `Healthy.life.expectancy.at.birth`,
+    Freedom = `Freedom.to.make.life.choices`,
+    Generosity = Generosity,
+    Corruption = `Perceptions.of.corruption`,
+  )
+
+#column headings
+column_headings <- colnames(df)
+column_headings
+```
+
+We can see the names of the new columns in our output
+
+#### Datatypes for each column
+
+Now, let us take a look at the structure of the dataset using str()
+
+```{r}
+#structure of the dataset
+str(df)
+```
+
+#### Check for missing values
+
+```{r}
+#missing values in each column
+missing_values <- colSums(is.na(df))
+
+# Displaying the missing values in a formatted table
+kable(missing_values, caption = "Missing Values Count in Each Column")
+
+```
+
+We have used the is.na() for checking the missing values in our dataset and used the kable function from the knitr package to display the values in a formatted table.
+
+Now, our next step is to remove the missing values
+
+#### Removing rows with missing values
+
+```{r}
+# Remove rows with missing values
+df_cleaned <- na.omit(df)
+```
+
+We have removed the removed the missing values using the na.omit() function
+
+#### Recheck for missing values after cleaning
+
+```{r}
+# Recheck for missing values after cleaning
+missing_values_cleaned <- sum(is.na(df_cleaned))
+cat("Total Missing Values After Cleaning:", missing_values_cleaned, "\n")
+```
+
+As we can see, the total missing values after cleaning our dataset is 0
+
+Now, let us check the size of this new dataset
+
+```{r}
+#number of observations
+num_observations <- dim(df_cleaned)
+num_observations
+```
+
+Our new dataset has 2097 rows and 11 columns.
+
+```{r}
+head(df_cleaned)
+```
+
+#### Adding an categorical Column
+
+In this step, we are adding a new categorical column "Happiness_Level" which is based on "Happiness_Score"
+
+We are using the mutate() function to achieve this
+
+```{r}
+# Adding a new categorical column 'Happiness_Level' based on Happiness_Score
+df_cleaned <- df_cleaned %>%
+  mutate(
+    Happiness_Level = case_when(
+      Happiness_Score >= 7 ~ "High",
+      Happiness_Score >= 5 & Happiness_Score < 7 ~ "Medium",
+      Happiness_Score < 5 ~ "Low",
+    )
+  )
+
+#Displaying Happiness_Score and Happiness_Level
+df_cleaned %>%
+  select(Happiness_Score, Happiness_Level) %>%
+  head()  # Display the first few rows
+```
+
+-   If the Happiness score is equal to or greater than 7 then the Happiness level will be high
+
+-   If the Happiness score is greater than or equal to 5, but less than 7 then the happiness level will be low
+
+-   If the Happiness score is less than 5, the happiness level will be low
+
+#### Density plot of Happiness score by Happiness level
+
+We are using density plot for visualizing the distribution of Happiness Levels in our dataset
+
+```{r}
+# Create a density plot
+ggplot(df_cleaned, aes(x = Happiness_Level, fill = Happiness_Level)) +
+  geom_density(alpha = 0.6) +
+  labs(title = "Density Plot of Happiness Levels",
+       x = "Happiness Level",
+       y = "Density") +
+  scale_fill_manual(values = c("Low" = "red", "Medium" = "yellow", 
+                               "High" = "green")) + 
+  theme_minimal()
+
+
+```
+
+As we can see, the "High" Happiness level has the highest peak in our density plot suggesting that most of the countries fall in this category in our dataset
+
+#### Write code to answer the following questions:
+
+-   **In which country and in which year was the highest happiness_score recorded?**
+
+-   **In which country and in which year was the highest social_support recorded?**
+
+-   **In which country and in which year was the highest level of generosity recorded?**
+
+```{r}
+# Row with the maximum happiness_score
+max_happiness <- df_cleaned[which.max(df_cleaned$Happiness_Score), ]
+max_happiness_country <- max_happiness$Country
+max_happiness_year <- max_happiness$Year
+
+cat("The highest happiness score was recorded in", 
+    max_happiness_country, "in the year", 
+    max_happiness_year, "\n")
+
+# Row with the maximum social_support
+max_social_support <- df_cleaned[which.max(df_cleaned$Social_Support), ]
+max_social_support_country <- max_social_support$Country
+max_social_support_year <- max_social_support$Year
+cat("The highest social support was recorded in", 
+    max_social_support_country, "in the year", 
+    max_social_support_year, "\n")
+
+# Row with the maximum generosity
+max_generosity <- df_cleaned[which.max(df_cleaned$Generosity), ]
+max_generosity_country <- max_generosity$Country
+max_generosity_year <- max_generosity$Year
+
+cat("The highest level of generosity was recorded in",
+    max_generosity_country, "in the year", 
+    max_generosity_year, "\n")
+```
+
+We have used the which.max() function to answer these questions
+
+#### Line plot for Average Happiness score by Year
+
+```{r}
+# Calculate the average happiness score for each year
+avg_happiness <- df_cleaned %>%
+  group_by(Year) %>%
+  summarise(Average_Happiness = mean(Happiness_Score, na.rm = TRUE))
+
+# Create the line plot
+ggplot(avg_happiness, aes(x = Year, y = Average_Happiness)) +
+  geom_line(color = "blue", size = 1) +
+  geom_point(color = "red", size = 2) +
+  labs(
+    title = "Average Happiness Score by Year",
+    x = "Year",
+    y = "Average Happiness Score"
+  ) +
+  theme_minimal()
+```
+
+-   This plot shows the trend of the average happiness scores over time. The blue line in ou plot indicates how the average happiness score has changed from year to year and the red points in our plot mark the actual average values for each year.
+
+-   The falling line indicates a decrease in average happiness and the rising lines indicates increase in the average happiness score.
+
+-   As we can see, there are some fluctuations and sharp changes in the line, these highlight years with significant changes in average happiness.
+
+#### Data for the year 2023
+
+For further analysis, we are filtering out the data for the year 2023 which consists of the latest data for all the respective variables
+
+```{r}
+df_cleaned <- df_cleaned %>% filter(Year == 2023)
+head(df_cleaned)
+```
+
+#### Obtaining Summary statistics for for numerical columns
+
+```{r}
+# Load required library
+library(knitr)
+
+#summary statistics for numeric columns
+numeric_summary <- data.frame(
+  Variable = colnames(df_cleaned[, -c(1, 2, 12)]),  
+  # Exclude "Country" and "Year", "Happiness_Level"
+  Mean = sapply(df_cleaned[, -c(1, 2, 12)], mean),
+  Median = sapply(df_cleaned[, -c(1, 2, 12)], median),
+  SD = sapply(df_cleaned[, -c(1, 2, 12)], sd),
+  Min = sapply(df_cleaned[, -c(1, 2, 12)], min),
+  Max = sapply(df_cleaned[, -c(1, 2, 12)], max)
+)
+
+#unique countries
+unique_countries <- length(unique(df_cleaned$Country))
+
+kable(numeric_summary, caption = "Summary Statistics for Numeric Variables")
+```
+
+-   Happiness Scores: The happiness scores have a mean of 5.62 and a moderate standard deviation (1.09). This indicate a relatively diverse distribution suggesting that while most countries have mid-range happiness scores, there are still some with notably lower or higher scores.
+
+-   GDP has a mean of 9.50, with a standard deviation of 1.14, which shows moderate variability in GDP scores.
+
+-   Freedom has a mean of 0.80 and standard deviation (0.11), suggesting that most countries score high on freedom, but with slight variability. The range from 0.45 to 0.97 indicates that freedom is generally high, but there are still some countries with significantly lower values.
+
+-   Social Support: The relatively narrow range (0.40 to 0.98) suggests that most countries have comparable levels of social support.
+
+-   Life Expectancy has a broader distribution with a mean of 65.17 and a standard deviation of 5.53. The relatively wide range (from 52.20 to 74.60) indicates significant variation in life expectancy across the countries in the dataset, with some countries performing much better in terms of health outcomes.
+
+-   Generosity shows considerable variability, with a mean of 0.03 but a standard deviation of 0.16, indicating that most values are close to 0, though some countries exhibit higher generosity (with values reaching up to 0.59).
+
+-   Corruption has a mean of 0.72 and a standard deviation of 0.17, suggesting a fairly consistent, but still significant range in corruption levels, from 0.18 (relatively low corruption) to 0.95 (high corruption). This highlights the wide disparity in levels of corruption across the countries in our dataset.
+
+-   Positive Affect scores show a fairly high mean of 0.66 and a small standard deviation (0.11), indicating that most countries tend to have positive affect levels in the higher range, with only small deviations.
+
+-   Negative Affect scores are much lower, with a mean of 0.29 and a standard deviation of 0.09, suggesting that countries generally have low negative affect levels, although there is a mild positive skew.
+
+#### Plots for finding top 10 happiest and top 10 least happiest countries
+
+#### Happiest Countries
+
+```{r}
+# Load necessary libraries
+library(ggplot2)
+
+# Create a dataframe of the 10 happiest countries
+happiest_countries <- df_cleaned %>%
+  arrange(desc(Happiness_Score)) %>%
+  select(Country, Happiness_Score) %>%
+  head(10)
+
+# Create a bar graph of the 10 happiest countries
+ggplot(data = happiest_countries, aes(x = reorder(Country, Happiness_Score), y = Happiness_Score)) +
+  geom_bar(stat = "identity", fill = "skyblue", color = "black") +
+  coord_flip() + # Flip coordinates for horizontal bars
+  labs(
+    title = "Top 10 Happiest Countries",
+    x = "Country",
+    y = "Happiness Score"
+  ) +
+  theme_minimal()
+
+```
+
+As we can see in the barplot, Finland is the happiest country in the year 2023
+
+#### Least Happiest Countries
+
+```{r}
+# Create a dataframe of the least happy countries
+least_happy_countries <- df_cleaned %>%
+  arrange(Happiness_Score) %>%
+  select(Country, Happiness_Score) %>%
+  head(10)
+
+# Create a bar graph of the least happy countries
+ggplot(data = least_happy_countries, aes(x = reorder(Country, Happiness_Score), y = Happiness_Score)) +
+  geom_bar(stat = "identity", fill = "tomato", color = "black") +
+  coord_flip() + # Flip coordinates for horizontal bars
+  labs(
+    title = "Top 10 Least Happy Countries",
+    x = "Country",
+    y = "Happiness Score"
+  ) +
+  theme_minimal()
+
+```
+
+As we can see in the barplot, Malawi is the least happy country in the world for the year 2023.
+
+-   The heatmap will display the correlation coefficients between the numeric columns of your dataset.
+
+-   Strong positive correlations will be shown in **red**, strong negative correlations in **blue**, and weaker correlations in **white**.
+
+-   The **values** of the correlations will be displayed on the plot, allowing you to interpret the strength of the relationships between variables.
+
+#### Creating Tables for displaying Top 5 countries for each variable
+
+```{r}
+#Creating table with top 5 countries for each variable
+top_5_table <- df_cleaned %>%
+  select(Country, Happiness_Score, GDP, Social_Support, Life_Expectancy, 
+         Freedom, Generosity, Corruption, 
+         Positive.affect, Negative.affect) %>%
+  pivot_longer(cols = -Country, names_to = "Variable", 
+               values_to = "Value") %>%
+  group_by(Variable) %>%
+  arrange(desc(Value)) %>%
+  slice_head(n = 5) %>%
+  ungroup() %>%
+  arrange(Variable, desc(Value))
+
+# Creating a rank column
+top_5_table <- top_5_table %>%
+  group_by(Variable) %>%
+  mutate(Rank = dplyr::row_number()) %>%  
+  ungroup() 
+
+# Spliting the variables into two parts
+variables_part1 <- c("Corruption", "Freedom", "GDP",
+                     "Generosity", "Happiness_Score")
+variables_part2 <- c("Life_Expectancy", "Negative.affect", 
+                     "Positive.affect", "Social_Support")
+
+#Creating the table for the first set of variables
+top_5_part1 <- top_5_table %>%
+  filter(Variable %in% variables_part1) %>%
+  select(Rank, Variable, Country) %>%
+  pivot_wider(names_from = "Variable", values_from = "Country", 
+              values_fn = list(Country = ~paste(.x, collapse = ", ")))
+
+#Creating the table for the second set of variables
+top_5_part2 <- top_5_table %>%
+  filter(Variable %in% variables_part2) %>%
+  select(Rank, Variable, Country) %>%
+  pivot_wider(names_from = "Variable", values_from = "Country", 
+              values_fn = list(Country = ~paste(.x, collapse = ", ")))
+
+# The first part of the table
+top_5_part1 %>%
+  kable(caption = "Top 5 Countries for Economic and Social Variables", 
+        align = "c")
+
+# The second part of the table
+top_5_part2 %>%
+  kable(caption = "Top 5 Countries for Well-Being and Support Variables",
+        align = "c")
+
+```
+
+# Part 2: R package 
+
+#### This task involves finding an existing R package that we didn’t use in the module and you didn’t use in any module you attended, and write a report demonstrating its use using Quarto. The report should demonstrate some of the key functionality of the package, but doesn’t need to demonstrate all of the functions only three main ones. The data used here can be different from Part 1 if you wish, any dataset is fine. However you cannot provide the exact examples that can be seen in the example section of the help page (?function name) for a function, or on any paper or tutorial available on the web
+
+We will be using the same dataset we used in Part 1
+
+**The R package we are using in this part is Pysch**
+
+The psych package is a comprehensive package that provides tools for data manipulation, summary statistics, multivariate analysis, and psychometrics. It includes advanced functions for exploratory data analysis, which are useful for understanding the relationships between multiple variables, performing factor analysis, and visualizing the results.The psych package contains many advanced statistical functions, including factor analysis, correlation analysis, and other multivariate analysis techniques, making it highly suitable for our dataset.
+
+```{r}
+library(psych)
+```
+
+We will demonstrate the below functions from the psych package:
+
+**1. cor() : To compute correlation coefficients between numeric variables.**
+
+```{r}
+# Compute the correlation matrix for numeric variables
+cor_matrix <- cor(df_cleaned[, c("Happiness_Score", "GDP", 
+                                 "Social_Support", "Freedom", 
+                                 "Generosity", "Corruption")], 
+                  use = "complete.obs")
+
+# Round the correlation matrix to 4 decimal places
+cor_matrix_rounded <- round(cor_matrix, 4)
+
+# Display the rounded correlation matrix using kable
+knitr::kable(cor_matrix_rounded, 
+             caption = "Correlation Matrix of Happiness Factors")
+
+
+
+```
+
+-   We computed the correlation matrix to explore relationships between numeric variables.
+
+-   The cor() function computes the Pearson correlation coefficients between the selected numeric variables. This allows us to see how closely related variables such as GDP, Social_Support,Freedom, Generosity, Corruption and Happiness_Score are to each other
+
+**2.fa(): To perform factor analysis to identify underlying structures in the dataset.**
+
+```{r}
+# Perform factor analysis with 3 factors
+fa_result <- fa(df_cleaned[, c("GDP", "Social_Support", 
+                               "Life_Expectancy", "Freedom", 
+                               "Generosity", "Corruption", 
+                               "Positive.affect", "Negative.affect")], 
+                nfactors = 3, rotate = "varimax")
+
+# View the factor loadings
+fa_result
+
+```
+
+-   We performed factor analysis to uncover potential underlying dimensions of happiness-related factors.
+
+-   The fa() function performs exploratory factor analysis.
+
+-   The rotate = "varimax" option performs a varimax rotation to make the factors more interpretable.
+
+-   The output shows which variables are most strongly associated with each factor.
+
+-   The factor analysis results show that three factors explain a significant portion of the variance in the dataset. The model fit is acceptable, with a good fit indicated by the low RMSR, RMSEA, and high TLI values. The factor loadings reveal the relationships between the observed variables and the extracted factors.
+
+**3.pairs.panels(): To create a correlation matrix plot with scatterplots and histograms** **for visualizing relationships between multiple variables.**
+
+```{r}
+# Adjusting plot size and margins
+par(mfrow = c(1, 1))  
+par(mar = c(8, 8, 3, 3))  
+
+pairs.panels(df_cleaned[, c("Happiness_Score", "GDP", 
+                            "Social_Support",  "Freedom", 
+                            "Generosity", "Corruption")])
+```
+
+-   We used the pairs.panels() function to create a correlation matrix plot that includes scatterplots, histograms, and correlation coefficients for each pair of variables. This is a useful visualization tool for exploring relationships between multiple variables.
+
+-   The pairs.panels() function generates a panel of scatterplots for each pair of variables, along with histograms on the diagonal and the correlation coefficients in the off-diagonal sections.
+
+-   This provides an intuitive way to visualize both the distributions and relationships between variables.
+
+We have demonstrated three functions from the psych package: correlation analysis with cor(), factor analysis with fa(), and visualization of relationships using pairs.panels(). These tools provide a comprehensive approach to exploring and understanding the complex relationships within our dataset.
+
+# Part 3
+
+**This task is to write an R function (or set of functions) that can be used to provide a statistical analysis of interest. The function(s) should be documented by the code having comments and a working example. The output from the function should use S3 or S4 classes and an appropriate print(), summary() and plot() methods should be developed and demonstrated with an example.**
+
+In this part we are using the same dataset which we used in Part 1 and 2
+
+Here we will write a function which should perform a detailed correlation analysis between two variables, var1 and var2, from our data, and it should provide detailed statistical results. The function should also include methods for printing results, providing a detailed summary, and plotting the relationship between the two variables.
+
+```{r}
+#Defining the correlation analysis function
+my_corr_analysis <- function(var1, var2, data) {
+  # Ensure the provided columns are numeric
+  if (!is.numeric(data[[var1]]) | !is.numeric(data[[var2]])) {
+    stop("Both variables must be numeric for correlation analysis.")
+  }
+  
+  # Compute Pearson correlation coefficient
+  corr_result <- cor.test(data[[var1]], data[[var2]], 
+                          method = "pearson")
+  
+  # object of class "corr_analysis" to store results
+  result <- list(
+    correlation = corr_result$estimate,
+    p_value = corr_result$p.value,
+    conf_int = corr_result$conf.int,
+    var1 = var1,
+    var2 = var2
+  )
+  
+  # Assign the "corr_analysis" class
+  class(result) <- "corr_analysis"
+  
+  return(result)
+}
+
+#Defining the print method for corr_analysis objects
+print.corr_analysis <- function(x) {
+  cat("Correlation Analysis Results\n")
+  cat("===========================\n")
+  cat("Variables: ", x$var1, " and ", x$var2, "\n")
+  cat("Correlation coefficient: ", round(x$correlation, 3), "\n")
+  cat("P-value: ", round(x$p_value, 3), "\n")
+  cat("95% Confidence Interval: [", 
+      round(x$conf_int[1], 3), ", ", round(x$conf_int[2], 3), "]\n")
+}
+
+# Defining the summary method for corr_analysis objects
+summary.corr_analysis <- function(object, ...) {
+  # Return a detailed summary of the correlation analysis
+  result <- list(
+    correlation = object$correlation,
+    p_value = object$p_value,
+    confidence_interval = object$conf_int
+  )
+  class(result) <- "summary.corr_analysis"
+  return(result)
+}
+
+# Defining the print method for summary.corr_analysis objects
+print.summary.corr_analysis <- function(x) {
+  cat("Detailed Summary of Correlation Analysis\n")
+  cat("=======================================\n")
+  cat("Correlation coefficient: ", round(x$correlation, 3), "\n")
+  cat("P-value: ", round(x$p_value, 3), "\n")
+  cat("95% Confidence Interval: [", round(x$confidence_interval[1], 3),
+      ", ", round(x$confidence_interval[2], 3), "]\n")
+}
+
+#Defining the plot method for corr_analysis objects
+plot.corr_analysis <- function(x, data, ...) {
+  # Extracting the variables from the data and ensuring they are numeric
+  var1_data <- data[[x$var1]]
+  var2_data <- data[[x$var2]]
+  
+  # Check if both variables are numeric
+  if (!is.numeric(var1_data) | !is.numeric(var2_data)) {
+    stop("Both variables must be numeric for plotting.")
+  }
+  
+  data_clean <- data.frame(x = var1_data, y = var2_data)
+  
+  # Remove rows with NA or non-finite values
+  data_clean <- data_clean[complete.cases(data_clean) & 
+                             is.finite(data_clean$x) & 
+                             is.finite(data_clean$y), ]
+  
+  # Check if the data is empty after filtering
+  if (nrow(data_clean) == 0) {
+    stop("No valid data for plotting (contains NA or non-finite values).")
+  }
+  
+  # Create a scatter plot of the two variables
+  plot(data_clean$x, data_clean$y, 
+       main = paste("Scatterplot of", x$var1, "vs", x$var2),
+       xlab = x$var1, ylab = x$var2, pch = 16, col = "blue")
+  
+  #Add a regression line to visualize the linear relationship
+  abline(lm(y ~ x, data = data_clean), col = "red")
+}
+
+```
+
+**Implementation of the function**
+
+1.  **Analysing relationship between GDP and Happiness_Score**
+
+```{r}
+# Perform correlation analysis between 'GDP' and 'Happiness_Score'
+corr_result <- my_corr_analysis("GDP", "Happiness_Score", 
+                                data = df_cleaned)
+
+print(corr_result)
+
+summary_result <- summary(corr_result)
+print(summary_result)
+
+plot(corr_result, data = df_cleaned)
+```
+
+**Interpretation:**
+
+-   The strong positive correlation (0.792) between GDP and Happiness_Score suggests that as GDP increases, there is a tendency for happiness scores to also increase. This could indicate that higher economic prosperity is linked to higher perceived happiness.
+
+-   The p-value of 0 indicates that the relationship between GDP and Happiness_Score is statistically significant, suggesting the correlation is unlikely to be due to random chance.
+
+-    The confidence interval of \[0.714, 0.851\] suggests that if the analysis were repeated multiple times on different samples from the same population, we would expect the true correlation coefficient to fall within this range 95% of the time.
+
+-   Hence, the analysis indicates a significant, positive, and fairly strong linear relationship between GDP and Happiness_Score in the data.
+
+**Analysing relationship between Corruption and Happiness score**
+
+```{r}
+# Perform correlation analysis between 'Corruption' and 'Happiness_Score'
+corr_result <- my_corr_analysis("Corruption", "Happiness_Score", 
+                                data = df_cleaned)
+
+print(corr_result)
+
+summary_result <- summary(corr_result)
+print(summary_result)
+
+plot(corr_result, data = df_cleaned)
+```
+
+**Interpretation:**
+
+-   The negative correlation of -0.492 between Corruption and Happiness_Score suggests that as corruption increases, happiness tends to decrease. This indicates that higher levels of corruption may be associated with lower perceived happiness in a society or country.
+
+-   The p-value of 0 further confirms that this relationship is statistically significant. There is strong evidence against the null hypothesis (that there is no correlation).
+
+-   The confidence interval of \[-0.617, -0.343\] indicates that we are 95% confident the true correlation lies within this range.
+
+-   Hence, the correlation analysis shows a statistically significant moderate negative relationship between Corruption and Happiness_Score. As corruption increases, happiness tends to decrease, suggesting that lower levels of corruption are associated with higher happiness in the population.
